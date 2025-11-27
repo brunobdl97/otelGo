@@ -34,6 +34,10 @@ func (h *GetWeatherHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var svcErr *service.WeatherServiceError
 		if errors.As(err, &svcErr) {
+			if svcErr.StatusCode == http.StatusNotFound {
+				http.Error(w, "can not find zipcode", http.StatusNotFound)
+				return
+			}
 			http.Error(w, svcErr.Message, svcErr.StatusCode)
 			return
 		}

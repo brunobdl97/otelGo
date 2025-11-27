@@ -2,7 +2,6 @@ package internal
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -27,26 +26,17 @@ func NewGetWeatherHandler() *GetWeatherHandler {
 
 func (h *GetWeatherHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	cepValue := r.PathValue("cep")
-	cep, err := NewCep(cepValue)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-		return
-	}
 
 	ctx := r.Context()
-	cepResponse, err := h.viaCepService.GetCep(ctx, cep.Get())
+	cepResponse, err := h.viaCepService.GetCep(ctx, cepValue)
 	if err != nil {
-		if errors.Is(err, service.ErrCepNotFound) {
-			http.Error(w, "can not find zipcode", http.StatusNotFound)
-			return
-		}
-		http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
+		http.Error(w, "can not find zipcode", http.StatusNotFound)
 		return
 	}
 
 	weatherResponse, err := h.weatherService.GetWeather(ctx, cepResponse.Localidade)
 	if err != nil {
-		http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
+		http.Error(w, "can not find zipcode", http.StatusNotFound)
 		return
 	}
 
