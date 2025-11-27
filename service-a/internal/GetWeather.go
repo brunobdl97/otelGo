@@ -1,0 +1,47 @@
+package internal
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
+	"servicea/infra/service"
+)
+
+type GetWeatherHandler struct {
+	weatherService *service.WeatherService
+}
+
+func NewGetWeatherHandler() *GetWeatherHandler {
+	client := &http.Client{
+		Transport: otelhttp.NewTransport(http.DefaultTransport),
+	}
+	return &GetWeatherHandler{
+		weatherService: service.NewWeatherService(client),
+	}
+}
+
+func (h *GetWeatherHandler) Handle(w http.ResponseWriter, r *http.Request) {
+	cep, err := NewCep(r.PathValue("cep"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+		return
+	}
+
+	weatherResponse, err := h.weatherService.GetWeather(r.Context(), cep.Get())
+	if err != nil {
+		var svcErr *service.WeatherServiceError
+		if errors.As(err, &svcErr) {
+			http.Error(w, svcErr.Message, svcErr.StatusCode)
+			return
+		}
+		http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(weatherResponse)
+}
