@@ -1,7 +1,7 @@
 # OTEL Go Microservices
 
 ## Overview
-This repo hosts two Go services that expose a "temperature by CEP" workflow. Service A receives a CEP via `GET /api/v1/cep/{cep}`, validates the input, and proxies the request to Service B. Service B looks up the CEP in ViaCEP, fetches current weather data from WeatherAPI, and returns Celsius/Fahrenheit/Kelvin plus the city. Both services are instrumented with OpenTelemetry, reporting traces through an OTLP collector into Zipkin.
+This repo hosts two Go services that expose a "temperature by CEP" workflow. Service A receives a CEP via `POST /api/v1/cep` (JSON body), validates the input, and proxies the request to Service B. Service B looks up the CEP in ViaCEP, fetches current weather data from WeatherAPI, and returns Celsius/Fahrenheit/Kelvin plus the city. Both services are instrumented with OpenTelemetry, reporting traces through an OTLP collector into Zipkin.
 
 ## Architecture & Stack
 - **Language/Frameworks:** Go 1.25, Chi router, standard library HTTP clients.
@@ -36,7 +36,9 @@ This repo hosts two Go services that expose a "temperature by CEP" workflow. Ser
 ## Usage
 Call Service A with a CEP:
 ```bash
-curl http://localhost:8080/api/v1/cep/01001000
+curl -X POST http://localhost:8080/api/v1/cep \
+  -H 'Content-Type: application/json' \
+  -d '{"cep":"01001000"}'
 ```
 Successful responses look like:
 ```json

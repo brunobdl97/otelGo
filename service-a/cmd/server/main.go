@@ -29,7 +29,7 @@ func main() {
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
-	r.Get("/api/v1/cep/{cep}", handler.Handle)
+	r.Post("/api/v1/cep", handler.Handle)
 
 	srv := &http.Server{
 		Addr:    ":8080",

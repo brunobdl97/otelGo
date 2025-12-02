@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"servicea/infra/service"
+	"servicea/internal/dto"
 )
 
 type GetWeatherHandler struct {
@@ -24,7 +26,13 @@ func NewGetWeatherHandler() *GetWeatherHandler {
 }
 
 func (h *GetWeatherHandler) Handle(w http.ResponseWriter, r *http.Request) {
-	cep, err := NewCep(r.PathValue("cep"))
+	var payload dto.CepRequest
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "invalid request payload", http.StatusBadRequest)
+		return
+	}
+
+	cep, err := NewCep(strings.TrimSpace(payload.Cep))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 		return
